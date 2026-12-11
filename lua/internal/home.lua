@@ -53,9 +53,28 @@ function M.open(win)
   Snacks.dashboard.open({ win = win })
 end
 
---- Replace a buffer whose file no longer exists. Windows in the current tab
+--- Take `buf` out of every window and delete it. Windows in the current tab
 --- that show it get the home view (the first one) or close (the rest).
 --- Windows in other tabs fall back to an empty buffer.
+---@param buf integer
+---@param opts? { force?: boolean } passed to nvim_buf_delete
+function M.replace(buf, opts)
+  local tab = api.nvim_get_current_tabpage()
+  local home_win
+  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+    if not home_win and api.nvim_win_get_tabpage(win) == tab and not is_float(win) then
+      home_win = win
+    elseif not pcall(api.nvim_win_close, win, false) then
+      api.nvim_win_set_buf(win, api.nvim_create_buf(true, false))
+    end
+  end
+  if home_win then
+    M.open(home_win)
+  end
+  pcall(api.nvim_buf_delete, buf, opts or {})
+end
+
+--- Replace a buffer whose file no longer exists (see `M.replace`).
 ---@param buf integer
 local function handle_deleted(buf)
   if not api.nvim_buf_is_valid(buf) then
@@ -80,19 +99,7 @@ local function handle_deleted(buf)
     return
   end
 
-  local tab = api.nvim_get_current_tabpage()
-  local home_win
-  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-    if not home_win and api.nvim_win_get_tabpage(win) == tab and not is_float(win) then
-      home_win = win
-    elseif not pcall(api.nvim_win_close, win, false) then
-      api.nvim_win_set_buf(win, api.nvim_create_buf(true, false))
-    end
-  end
-  if home_win then
-    M.open(home_win)
-  end
-  pcall(api.nvim_buf_delete, buf, {})
+  M.replace(buf)
 end
 
 function M.setup()
