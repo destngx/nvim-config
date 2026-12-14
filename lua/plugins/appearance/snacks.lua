@@ -127,6 +127,14 @@ return
       scroll = { enabled = false }, -- animated jumps feel laggy
       statuscolumn = { enabled = false },
       words = { enabled = false }, -- highlight words under cursor, already have a manual function
+      styles = {
+        dashboard = {
+          -- milli rewrites the header ~30 times a second. Nvim only closes an
+          -- undo step for the focused buffer, so while another window has focus
+          -- every frame piles into one undo step that 'undolevels' never trims.
+          bo = { undolevels = -1 },
+        },
+      },
     }
   end,
   config = function(_, opts)
